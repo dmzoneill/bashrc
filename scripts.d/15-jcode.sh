@@ -39,8 +39,20 @@ jcode__server_matches() {
             [[ "$args" == *" --provider cursor "* ]] || return 1
             ;;
         openai-api)
-            [[ "$args" == *" --provider openai-api "* ]] || return 1
-            [[ "$args" == *" --model $model "* ]] || return 1
+            if [[ "$args" == *" --provider openai-api "* ]]; then
+                [[ "$args" == *" --model $model "* ]] || return 1
+                return 0
+            fi
+            # Jcode handoff/reload can preserve provider/model in runtime state
+            # without repeating flags in daemon argv. The dedicated log is the
+            # fallback identity check for this socket.
+            if [[ "$socket" == */jcode-oai.sock ]] &&
+                grep -Fqx -- "Using OpenAI API key as the initial provider (use /model to switch)" \
+                    "$HOME/.jcode/jcode-jcode-oai.log" &&
+                grep -Fqx -- "Using model: $model" "$HOME/.jcode/jcode-jcode-oai.log"; then
+                return 0
+            fi
+            return 1
             ;;
         enmaas)
             [[ "$args" == *" --provider-profile enmaas "* ]] || return 1
